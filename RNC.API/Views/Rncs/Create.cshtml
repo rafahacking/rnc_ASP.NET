@@ -1,0 +1,59 @@
+@model RNC.API.ViewModels.CreateRncViewModel
+@{
+    ViewData["Title"] = "Nova RNC";
+}
+
+<h1 class="h3 mb-4">Nova Reclamação / Não-Conformidade</h1>
+
+<form asp-action="Create" method="post" class="card shadow-sm">
+    <div class="card-body p-4">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        <div class="mb-3">
+            <label asp-for="Title" class="form-label"></label>
+            <input asp-for="Title" class="form-control" placeholder="Digite o título da RNC" />
+            <span asp-validation-for="Title" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description" class="form-control" rows="5" placeholder="Descreva a ocorrência"></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Category" class="form-label"></label>
+                <input asp-for="Category" class="form-control" placeholder="Ex: Qualidade" />
+                <span asp-validation-for="Category" class="text-danger"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Priority" class="form-label"></label>
+                <select asp-for="Priority" class="form-select">
+                    <option value="1">🟢 Baixa</option>
+                    <option value="2">🟡 Média</option>
+                    <option value="3">🟠 Alta</option>
+                    <option value="4">🔴 Crítica</option>
+                </select>
+                <span asp-validation-for="Priority" class="text-danger"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="DueDate" class="form-label"></label>
+                <input asp-for="DueDate" class="form-control" type="date" />
+                <span asp-validation-for="DueDate" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer bg-light d-flex justify-content-end gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-save me-2"></i>Salvar
+        </button>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-3gJwYp8pJp0dDF9F04snYEJKKl16rDpD+s/COM24kTx5cHGNy8x7BqXc9E+u6KDAdAm8YG/jrN4p6BTFnZJ08w==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js" integrity="sha512-psn6TfZ3jHK5vVsQt1zAr72Xd1LSeX776BF3/f6/Dr7guPmyAnbcW2CYwiVdc+GqOR/mdrDam6DCQE4xYv9gXg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/4.0.0/jquery.validate.unobtrusive.min.js" integrity="sha512-1r8KEuWiRiwXQDq6rqcD93WWyP8sH0TADaBrZEcD3xKhsR4HIX66vepQP9enZ5bY3bT5iAG2wE8xmPKzW0fv1Q==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+}

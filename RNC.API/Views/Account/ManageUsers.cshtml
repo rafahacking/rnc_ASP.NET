@@ -1,0 +1,66 @@
+@model RNC.API.ViewModels.ManageUsersViewModel
+@{
+    ViewData["Title"] = "Usuários";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h4 mb-0">Painel de usuários</h1>
+        <p class="text-muted mb-0">Visualize e gerencie os usuários cadastrados.</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Register" asp-controller="Account">
+        <i class="bi bi-person-plus me-1"></i> Novo usuário
+    </a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Usuário</th>
+                        <th>Nome</th>
+                        <th>E-mail</th>
+                        <th>Departamento</th>
+                        <th>Situação</th>
+                        <th>Funções</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Users.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">Nenhum usuário cadastrado.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var user in Model.Users)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@user.Username</td>
+                                <td>@(string.IsNullOrWhiteSpace(user.FullName) ? "—" : user.FullName)</td>
+                                <td>@(string.IsNullOrWhiteSpace(user.Email) ? "—" : user.Email)</td>
+                                <td>@(string.IsNullOrWhiteSpace(user.Department) ? "—" : user.Department)</td>
+                                <td>
+                                    <span class="badge @(user.IsActive ? "bg-success" : "bg-secondary")">@(user.IsActive ? "Ativo" : "Inativo")</span>
+                                </td>
+                                <td>
+                                    @if (user.Roles.Any())
+                                    {
+                                        <span class="badge bg-primary-subtle text-primary">@string.Join(", ", user.Roles)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,41 @@
+# Build outputs
+**/bin/
+**/obj/
+**/logs/
+**/Debug/
+**/Release/
+
+# User-specific files
+*.user
+*.rsuser
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Visual Studio / IDE
+.vs/
+.vscode/
+
+# Databases
+rnc.db
+*.db-journal
+
+# Environment variables
+*.env
+*.env.local
+*.env.development
+*.env.production
+*.env.test
+
+# Node / Vite artifacts
+rnc-react-app/node_modules/
+rnc-react-app/dist/
+
+# Test & coverage
+coverage/
+
+# Misc
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*

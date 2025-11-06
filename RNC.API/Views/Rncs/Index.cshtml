@@ -1,0 +1,261 @@
+@model RNC.API.ViewModels.RncDashboardViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Dashboard";
+
+    var statusLabelsJson = JsonSerializer.Serialize(Model.StatusSummary.Select(s => s.Label));
+    var statusCountsJson = JsonSerializer.Serialize(Model.StatusSummary.Select(s => s.Count));
+    var priorityLabelsJson = JsonSerializer.Serialize(Model.PrioritySummary.Select(p => p.Label));
+    var priorityCountsJson = JsonSerializer.Serialize(Model.PrioritySummary.Select(p => p.Count));
+}
+
+<style>
+    .badge-dark-blue {
+        background-color: #0a3d62;
+        color: #ffffff;
+    }
+
+    .table thead {
+        background-color: #0a3d62;
+        color: #ffffff;
+    }
+
+    .table tbody tr td {
+        color: #0a3d62;
+    }
+
+    .table tbody tr td .badge-dark-blue {
+        color: #ffffff;
+    }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">RNCs</h1>
+        <p class="text-muted mb-0">Acompanhe as Reclamações/Não-Conformidades cadastradas.</p>
+    </div>
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-2"></i>Nova RNC
+        </a>
+    }
+</div>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @successMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (!Model.Items.Any())
+{
+    <div class="alert alert-info">
+        Nenhuma RNC cadastrada até o momento.
+    </div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Título</th>
+                        <th>Categoria</th>
+                        <th>Status</th>
+                        <th>Prioridade</th>
+                        <th>Criado por</th>
+                        <th>Atribuído a</th>
+                        <th class="text-end">Criado em</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td class="fw-semibold">@item.Number</td>
+                        <td>@item.Title</td>
+                        <td>@item.Category</td>
+                        <td>
+                            <span class="badge badge-dark-blue">@item.Status</span>
+                        </td>
+                        <td>
+                            <span class="badge badge-dark-blue">@item.Priority</span>
+                        </td>
+                        <td>@item.CreatedBy</td>
+                        <td>@(string.IsNullOrWhiteSpace(item.AssignedTo) ? "—" : item.AssignedTo)</td>
+                        <td class="text-end">@item.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <nav aria-label="Paginação" class="mt-4">
+        <ul class="pagination justify-content-center">
+            <li class="page-item @(Model.Pagination.HasPreviousPage ? string.Empty : "disabled")">
+                <a class="page-link" asp-action="Index" asp-route-page="@(Model.Pagination.CurrentPage - 1)" aria-label="Anterior">
+                    <span aria-hidden="true">&laquo;</span>
+                </a>
+            </li>
+            @for (var pageNumber = 1; pageNumber <= Model.Pagination.TotalPages; pageNumber++)
+            {
+                <li class="page-item @(Model.Pagination.CurrentPage == pageNumber ? "active" : string.Empty)">
+                    <a class="page-link" asp-action="Index" asp-route-page="@pageNumber">@pageNumber</a>
+                </li>
+            }
+            <li class="page-item @(Model.Pagination.HasNextPage ? string.Empty : "disabled")">
+                <a class="page-link" asp-action="Index" asp-route-page="@(Model.Pagination.CurrentPage + 1)" aria-label="Próxima">
+                    <span aria-hidden="true">&raquo;</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+}
+
+<div class="row g-4 mt-2">
+    <div class="col-md-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h6 mb-3">RNCs por status</h2>
+                <div style="height: 450px;">
+                    <canvas id="priorityBarChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h6 mb-3">RNCs por prioridade (Pizza)</h2>
+                <canvas id="priorityPieChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <script>
+        (function() {
+            const statusLabels = @Html.Raw(statusLabelsJson);
+            const statusData = @Html.Raw(statusCountsJson);
+            const priorityLabels = @Html.Raw(priorityLabelsJson);
+            const priorityData = @Html.Raw(priorityCountsJson);
+            const darkBlue = "#0a3d62";
+
+            console.log("Status Labels:", statusLabels);
+            console.log("Status Data:", statusData);
+
+            // Bar Chart
+            const barCtx = document.getElementById("priorityBarChart");
+            if (barCtx) {
+                console.log("Creating bar chart...");
+                new Chart(barCtx, {
+                    type: "bar",
+                    data: {
+                        labels: statusLabels,
+                        datasets: [
+                            {
+                                label: "Quantidade",
+                                data: statusData,
+                                backgroundColor: darkBlue
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            x: {
+                                ticks: {
+                                    font: {
+                                        weight: "bold"
+                                    }
+                                }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 1,
+                                    precision: 0,
+                                    font: {
+                                        weight: "bold"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            } else {
+                console.error("Bar chart canvas not found");
+            }
+
+            // Pie Chart
+            const pieCtx = document.getElementById("priorityPieChart");
+            if (pieCtx) {
+                console.log("Creating pie chart...");
+                new Chart(pieCtx, {
+                    type: "pie",
+                    data: {
+                        labels: priorityLabels,
+                        datasets: [
+                            {
+                                data: priorityData,
+                                backgroundColor: [
+                                    "#198754",
+                                    "#0dcaf0",
+                                    "#ffc107",
+                                    "#dc3545"
+                                ]
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                position: "bottom",
+                                labels: {
+                                    font: {
+                                        weight: "bold"
+                                    }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const label = context.label || '';
+                                        const value = context.parsed || 0;
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                        return label + ': ' + value + ' (' + percentage + '%)';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            } else {
+                console.error("Pie chart canvas not found");
+            }
+        })();
+    </script>
+}

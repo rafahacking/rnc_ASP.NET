@@ -1,0 +1,160 @@
+@model RNC.API.ViewModels.RncDetailPageViewModel
+@{
+    ViewData["Title"] = $"RNC {Model.Rnc.Number}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">@Model.Rnc.Title</h1>
+        <p class="text-muted mb-0">@Model.Rnc.Number • Criada em @Model.Rnc.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Voltar
+        </a>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Nova RNC
+        </a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @successMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h5 mb-4">Detalhes</h2>
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Categoria</dt>
+                    <dd class="col-sm-9">@Model.Rnc.Category</dd>
+
+                    <dt class="col-sm-3">Status</dt>
+                    <dd class="col-sm-9"><span class="badge bg-secondary">@Model.Rnc.Status</span></dd>
+
+                    <dt class="col-sm-3">Prioridade</dt>
+                    <dd class="col-sm-9"><span class="badge bg-primary">@Model.Rnc.Priority</span></dd>
+
+                    <dt class="col-sm-3">Responsável</dt>
+                    <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Rnc.AssignedTo) ? "—" : Model.Rnc.AssignedTo)</dd>
+
+                    <dt class="col-sm-3">Criado por</dt>
+                    <dd class="col-sm-9">@Model.Rnc.CreatedBy</dd>
+
+                    <dt class="col-sm-3">Prazo</dt>
+                    <dd class="col-sm-9">@(Model.Rnc.DueDate?.ToString("dd/MM/yyyy") ?? "—")</dd>
+
+                    <dt class="col-sm-3">Fechamento</dt>
+                    <dd class="col-sm-9">@(Model.Rnc.ClosedAt?.ToString("dd/MM/yyyy") ?? "—")</dd>
+                </dl>
+
+                <hr />
+
+                <h3 class="h6 text-uppercase text-muted">Descrição</h3>
+                <p>@Model.Rnc.Description</p>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Rnc.RootCause))
+                {
+                    <h3 class="h6 text-uppercase text-muted mt-4">Causa raiz</h3>
+                    <p>@Model.Rnc.RootCause</p>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(Model.Rnc.Resolution))
+                {
+                    <h3 class="h6 text-uppercase text-muted mt-4">Resolução</h3>
+                    <p>@Model.Rnc.Resolution</p>
+                }
+            </div>
+        </div>
+
+        <div class="card shadow-sm mt-4">
+            <div class="card-body">
+                <h2 class="h5 mb-4">Comentários (@Model.Rnc.Comments.Count)</h2>
+
+                @if (Model.Rnc.Comments.Any())
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var comment in Model.Rnc.Comments)
+                        {
+                            <div class="list-group-item py-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-semibold">@comment.Author</span>
+                                    <small class="text-muted">@comment.CreatedAt.ToString("dd/MM/yyyy HH:mm")</small>
+                                </div>
+                                <p class="mb-0 mt-2">@comment.Content</p>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-light border">Nenhum comentário registrado.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        @if (User.IsInRole("Admin"))
+        {
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h2 class="h5 mb-3">Definir status</h2>
+                    <form asp-controller="Rncs" asp-action="UpdateStatus" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="RncId" value="@Model.StatusUpdate.RncId" />
+
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="Status">Status</label>
+                            <select id="Status" name="Status" class="form-select">
+                                @foreach (var option in Model.StatusOptions)
+                                {
+                                    <option value="@option.Value" selected="@(option.Selected ? "selected" : null)">@option.Text</option>
+                                }
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-save"></i> Atualizar status
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h5 mb-3">Adicionar comentário</h2>
+                <form asp-action="AddComment" method="post">
+                    <input type="hidden" asp-for="Comment.RncId" />
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Comment.Content" class="form-label"></label>
+                        <textarea asp-for="Comment.Content" class="form-control" rows="4"></textarea>
+                        <span asp-validation-for="Comment.Content" class="text-danger"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-send"></i> Registrar comentário
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-3gJwYp8pJp0dDF9F04snYEJKKl16rDpD+s/COM24kTx5cHGNy8x7BqXc9E+u6KDAdAm8YG/jrN4p6BTFnZJ08w==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js" integrity="sha512-psn6TfZ3jHK5vVsQt1zAr72Xd1LSeX776BF3/f6/Dr7guPmyAnbcW2CYwiVdc+GqOR/mdrDam6DCQE4xYv9gXg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/4.0.0/jquery.validate.unobtrusive.min.js" integrity="sha512-1r8KEuWiRiwXQDq6rqcD93WWyP8sH0TADaBrZEcD3xKhsR4HIX66vepQP9enZ5bY3bT5iAG2wE8xmPKzW0fv1Q==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+}
